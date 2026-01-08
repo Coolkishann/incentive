@@ -1,0 +1,127 @@
+// ===============================
+// PRISMA GENERATORS
+// ===============================
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===============================
+// EMPLOYEE MASTER
+// (From Output / FLS sheets)
+// ===============================
+model Employee {
+  id      Int    @id
+  name    String
+  bank    String
+  channel String
+  role    String
+
+  policies      Policy[]
+  persistencies Persistency[] // ✅ ADD THIS LINE
+}
+
+// ===============================
+// POLICY TRANSACTIONS
+// (Net Net EPI sheet)
+// ===============================
+model Policy {
+  id           Int             @id @default(autoincrement())
+  policyNumber String // ✅ ADD THIS
+  empId        Int
+  productCode  String
+  category     ProductCategory
+  premium      Float
+  issueDate    DateTime
+  fynrp        Float
+
+  employee Employee @relation(fields: [empId], references: [id])
+}
+
+// ===============================
+// PRODUCT CATEGORY ENUM
+// ===============================
+enum ProductCategory {
+  NON_PAR
+  PAR
+  TERM
+  UL
+}
+
+// ===============================
+// PRODUCT CREDIT RULES
+// (Product Credit sheet)
+// ===============================
+model ProductCreditRule {
+  id           Int             @id @default(autoincrement())
+  category     ProductCategory
+  baseCredit   Float // base %
+  maxCreditCap Float // cap (160%, 220%, 540%)
+  createdAt    DateTime        @default(now())
+}
+
+// ===============================
+// RIDER CREDIT RULES
+// (Rider sheet)
+// ===============================
+model RiderCreditRule {
+  id            Int      @id @default(autoincrement())
+  riderCode     String
+  creditPercent Float
+  createdAt     DateTime @default(now())
+}
+
+// ===============================
+// SUPPORT / CAMPAIGN CREDIT
+// (Support sheet)
+// ===============================
+model SupportCreditRule {
+  id            Int      @id @default(autoincrement())
+  schemeCode    String
+  creditPercent Float
+  validFrom     DateTime
+  validTo       DateTime
+}
+
+// ===============================
+// PERSISTENCY
+// (FLS Details sheet)
+// ===============================
+model Persistency {
+  id        Int      @id @default(autoincrement())
+  empId     Int
+  month     String // e.g. "2025-08"
+  factor    Float // e.g. 0.60
+  createdAt DateTime @default(now())
+
+  employee Employee @relation(fields: [empId], references: [id])
+
+  @@unique([empId, month])
+}
+
+// ===============================
+// INCENTIVE SLABS
+// (Derived from Excel logic)
+// ===============================
+model IncentiveSlab {
+  id            Int    @id @default(autoincrement())
+  role          String
+  minBusiness   Float
+  maxBusiness   Float
+  incentiveRate Float // e.g. 0.06
+}
+
+// ===============================
+// BINDER / ELIGIBILITY RULES
+// (Recommendation sheet Tier 1)
+// ===============================
+model BinderRule {
+  id          Int     @id @default(autoincrement())
+  role        String
+  minBusiness Float
+  mandatory   Boolean @default(true)
+}
